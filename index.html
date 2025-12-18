@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>反应力测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0f0f23 100%);
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #ff006e, #fb5607, #ffbe0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 40px;
+            margin: 20px 0;
+            font-size: 1.1rem;
+        }
+        
+        .stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 30px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #00f5d4;
+        }
+        
+        .game-area {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: linear-gradient(180deg, rgba(20, 20, 40, 0.8) 0%, rgba(10, 10, 25, 0.9) 100%);
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 60px rgba(0, 245, 212, 0.1), inset 0 0 60px rgba(0, 0, 0, 0.3);
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .game-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255, 0, 110, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(0, 245, 212, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+        }
+        
+        .target {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: targetAppear 0.3s ease-out forwards;
+        }
+        
+        .target:hover {
+            transform: scale(1.15);
+        }
+        
+        .target.real {
+            background: linear-gradient(135deg, #ff006e 0%, #ff4d6d 100%);
+            box-shadow: 0 0 30px rgba(255, 0, 110, 0.8), inset 0 0 20px rgba(255, 255, 255, 0.2);
+            animation: targetAppear 0.3s ease-out forwards, pulseReal 0.6s ease-in-out infinite alternate 0.3s;
+        }
+        
+        .target.fake {
+            background: linear-gradient(135deg, #3a86ff 0%, #8338ec 100%);
+            box-shadow: 0 0 30px rgba(58, 134, 255, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.2);
+            animation: targetAppear 0.3s ease-out forwards, pulseFake 0.6s ease-in-out infinite alternate 0.3s;
+        }
+        
+        .target.clicked {
+            animation: targetDisappear 0.2s ease-in forwards;
+            pointer-events: none;
+        }
+        
+        .target.wrong {
+            animation: shake 0.3s ease-in-out, targetDisappear 0.3s ease-in 0.2s forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes targetAppear {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes targetDisappear {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes pulseReal {
+            0% {
+                box-shadow: 0 0 20px rgba(255, 0, 110, 0.6);
+            }
+            100% {
+                box-shadow: 0 0 50px rgba(255, 0, 110, 1), 0 0 80px rgba(255, 0, 110, 0.5);
+            }
+        }
+        
+        @keyframes pulseFake {
+            0% {
+                box-shadow: 0 0 20px rgba(58, 134, 255, 0.5);
+            }
+            100% {
+                box-shadow: 0 0 40px rgba(58, 134, 255, 0.8), 0 0 60px rgba(131, 56, 236, 0.4);
+            }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .btn {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 15px 50px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%);
+            color: #0a0a0a;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0, 245, 212, 0.4);
+        }
+        
+        .message {
+            font-size: 1.5rem;
+            margin: 20px 0;
+            min-height: 40px;
+            color: #ffbe0b;
+        }
+        
+        .instructions {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .instructions span {
+            display: inline-block;
+            padding: 5px 15px;
+            margin: 5px;
+            border-radius: 8px;
+        }
+        
+        .instructions .real-hint {
+            background: rgba(255, 0, 110, 0.3);
+            border: 1px solid #ff006e;
+        }
+        
+        .instructions .fake-hint {
+            background: rgba(58, 134, 255, 0.3);
+            border: 1px solid #3a86ff;
+        }
+        
+        /* 报告弹窗 */
+        .report-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            z-index: 100;
+            animation: fadeIn 0.5s ease-out;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .report-content {
+            background: linear-gradient(135deg, rgba(20, 20, 40, 0.98) 0%, rgba(10, 10, 25, 0.98) 100%);
+            padding: 40px 60px;
+            border-radius: 24px;
+            border: 2px solid #00f5d4;
+            box-shadow: 0 0 100px rgba(0, 245, 212, 0.3);
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            animation: slideUp 0.5s ease-out;
+            margin: auto;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .report-content h2 {
+            font-size: 2rem;
+            color: #00f5d4;
+            margin-bottom: 30px;
+        }
+        
+        .report-score {
+            font-size: 5rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #ff006e, #fb5607, #ffbe0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+        
+        .report-grade {
+            font-size: 2rem;
+            margin: 20px 0;
+            padding: 10px 30px;
+            border-radius: 50px;
+            display: inline-block;
+        }
+        
+        .grade-s { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #000; }
+        .grade-a { background: linear-gradient(135deg, #00f5d4, #00bbf9); color: #000; }
+        .grade-b { background: linear-gradient(135deg, #a855f7, #6366f1); color: #fff; }
+        .grade-c { background: linear-gradient(135deg, #64748b, #475569); color: #fff; }
+        
+        .report-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .report-stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .report-stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 5px;
+        }
+        
+        .report-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00f5d4;
+        }
+        
+        .report-chart {
+            margin: 30px 0;
+            height: 150px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .chart-bar {
+            width: 40px;
+            background: linear-gradient(180deg, #00f5d4 0%, #00bbf9 100%);
+            border-radius: 6px 6px 0 0;
+            transition: height 0.5s ease-out;
+            position: relative;
+        }
+        
+        .chart-bar::after {
+            content: attr(data-time);
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.5);
+            white-space: nowrap;
+        }
+        
+        .report-comment {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            border-left: 4px solid #ffbe0b;
+        }
+        
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 8rem;
+            font-weight: 900;
+            color: #00f5d4;
+            text-shadow: 0 0 50px rgba(0, 245, 212, 0.8);
+            animation: countdownPulse 1s ease-in-out;
+        }
+        
+        @keyframes countdownPulse {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        
+        .floating-score {
+            position: absolute;
+            font-size: 1.5rem;
+            font-weight: 700;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+        
+        .floating-score.positive {
+            color: #00f5d4;
+        }
+        
+        .floating-score.negative {
+            color: #ff006e;
+        }
+        
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-60px);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ 反应力测试 ⚡</h1>
+        
+        <div class="stats">
+            <div class="stat">
+                <div>得分</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div>回合</div>
+                <div class="stat-value" id="round">0/10</div>
+            </div>
+            <div class="stat">
+                <div>最快</div>
+                <div class="stat-value" id="best">--ms</div>
+            </div>
+            <div class="stat">
+                <div>连击</div>
+                <div class="stat-value" id="combo">0</div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="gameArea"></div>
+        
+        <div class="message" id="message">准备好测试你的反应力了吗？</div>
+        
+        <button class="btn" id="startBtn">开始游戏</button>
+        
+        <div class="instructions">
+            <span class="real-hint">🔴 红色方块 - 快速点击!</span>
+            <span class="fake-hint">🔵 蓝色方块 - 不要点击!</span>
+        </div>
+    </div>
+    
+    <!-- 反应力报告弹窗 -->
+    <div class="report-popup" id="reportPopup">
+        <div class="report-content">
+            <h2>📊 反应力测试报告</h2>
+            <div class="report-score" id="finalScore">0</div>
+            <div class="report-grade" id="reportGrade">B</div>
+            
+            <div class="report-stats">
+                <div class="report-stat">
+                    <div class="report-stat-label">平均反应时间</div>
+                    <div class="report-stat-value" id="avgTime">--ms</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-label">最快反应</div>
+                    <div class="report-stat-value" id="bestTime">--ms</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-label">最慢反应</div>
+                    <div class="report-stat-value" id="worstTime">--ms</div>
+                </div>
+                <div class="report-stat">
+                    <div class="report-stat-label">准确率</div>
+                    <div class="report-stat-value" id="accuracy">--%</div>
+                </div>
+            </div>
+            
+            <div class="report-chart" id="reportChart"></div>
+            
+            <div class="report-comment" id="reportComment">
+                正在分析你的反应力...
+            </div>
+            
+            <div style="display: flex; gap: 20px; margin-top: 20px;">
+                <button class="btn" onclick="startGame()">再来一局</button>
+                <button class="btn" onclick="closeReport()" style="background: linear-gradient(135deg, #64748b, #475569); color: #fff;">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const scoreEl = document.getElementById('score');
+        const roundEl = document.getElementById('round');
+        const bestEl = document.getElementById('best');
+        const comboEl = document.getElementById('combo');
+        const messageEl = document.getElementById('message');
+        const startBtn = document.getElementById('startBtn');
+        const reportPopup = document.getElementById('reportPopup');
+        
+        let score = 0;
+        let round = 0;
+        let bestTime = Infinity;
+        let worstTime = 0;
+        let targetAppearTime = 0;
+        let reactionTimes = [];
+        let isPlaying = false;
+        let combo = 0;
+        let maxCombo = 0;
+        let wrongClicks = 0;
+        let timeoutId = null;
+        const totalRounds = 10;
+        
+        startBtn.addEventListener('click', startGame);
+        
+        function startGame() {
+            score = 0;
+            round = 0;
+            bestTime = Infinity;
+            worstTime = 0;
+            reactionTimes = [];
+            isPlaying = true;
+            combo = 0;
+            maxCombo = 0;
+            wrongClicks = 0;
+            
+            scoreEl.textContent = '0';
+            roundEl.textContent = '0/10';
+            bestEl.textContent = '--ms';
+            comboEl.textContent = '0';
+            reportPopup.style.display = 'none';
+            startBtn.style.display = 'none';
+            
+            // 倒计时开始
+            showCountdown(3);
+        }
+        
+        function showCountdown(num) {
+            gameArea.innerHTML = '';
+            if (num > 0) {
+                const countdown = document.createElement('div');
+                countdown.className = 'countdown';
+                countdown.textContent = num;
+                gameArea.appendChild(countdown);
+                messageEl.textContent = `准备... ${num}`;
+                setTimeout(() => showCountdown(num - 1), 1000);
+            } else {
+                messageEl.textContent = '开始!';
+                setTimeout(nextRound, 500);
+            }
+        }
+        
+        function nextRound() {
+            if (round >= totalRounds) {
+                endGame();
+                return;
+            }
+            
+            round++;
+            roundEl.textContent = `${round}/${totalRounds}`;
+            gameArea.innerHTML = '';
+            messageEl.textContent = '等待目标出现...';
+            
+            // 随机延迟1-3秒
+            const delay = 1000 + Math.random() * 2000;
+            timeoutId = setTimeout(showTargets, delay);
+        }
+        
+        function showTargets() {
+            gameArea.innerHTML = '';
+            
+            const positions = [];
+            
+            // 创建真目标
+            const realTarget = createTarget(true, positions);
+            gameArea.appendChild(realTarget);
+            
+            // 随机添加1-3个假目标
+            const fakeCount = Math.floor(Math.random() * 3) + 1;
+            for (let i = 0; i < fakeCount; i++) {
+                const fakeTarget = createTarget(false, positions);
+                gameArea.appendChild(fakeTarget);
+            }
+            
+            targetAppearTime = Date.now();
+            messageEl.textContent = '点击红色方块!';
+        }
+        
+        function createTarget(isReal, positions) {
+            const target = document.createElement('div');
+            target.className = `target ${isReal ? 'real' : 'fake'}`;
+            
+            // 确保目标不重叠
+            let x, y, attempts = 0;
+            const size = 70;
+            const padding = 20;
+            
+            do {
+                x = padding + Math.random() * (gameArea.clientWidth - size - padding * 2);
+                y = padding + Math.random() * (gameArea.clientHeight - size - padding * 2);
+                attempts++;
+            } while (attempts < 50 && positions.some(pos => 
+                Math.abs(pos.x - x) < size + 10 && Math.abs(pos.y - y) < size + 10
+            ));
+            
+            positions.push({ x, y });
+            target.style.left = x + 'px';
+            target.style.top = y + 'px';
+            
+            target.addEventListener('click', (e) => handleClick(e, isReal, target));
+            
+            return target;
+        }
+        
+        function handleClick(e, isReal, target) {
+            if (!isPlaying) return;
+            
+            const reactionTime = Date.now() - targetAppearTime;
+            
+            if (isReal) {
+                // 正确点击
+                reactionTimes.push(reactionTime);
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                comboEl.textContent = combo;
+                
+                // 更新最快/最慢时间
+                if (reactionTime < bestTime) {
+                    bestTime = reactionTime;
+                    bestEl.textContent = bestTime + 'ms';
+                }
+                if (reactionTime > worstTime) {
+                    worstTime = reactionTime;
+                }
+                
+                // 计算得分 (越快越高 + 连击加成)
+                let points = Math.max(1000 - reactionTime, 100);
+                const comboBonus = Math.floor(combo * 0.1 * points);
+                points += comboBonus;
+                points = Math.round(points);
+                
+                score += points;
+                scoreEl.textContent = score;
+                
+                // 显示浮动分数
+                showFloatingScore(e.clientX, e.clientY, `+${points}`, true);
+                
+                target.classList.add('clicked');
+                messageEl.textContent = `✓ ${reactionTime}ms (+${points}分) ${combo > 1 ? `连击x${combo}!` : ''}`;
+                
+                // 清除所有目标
+                setTimeout(() => {
+                    gameArea.innerHTML = '';
+                    setTimeout(nextRound, 500);
+                }, 200);
+                
+            } else {
+                // 点击了假目标
+                wrongClicks++;
+                combo = 0;
+                comboEl.textContent = combo;
+                
+                const penalty = 200;
+                score = Math.max(0, score - penalty);
+                scoreEl.textContent = score;
+                
+                target.classList.add('wrong');
+                showFloatingScore(e.clientX, e.clientY, `-${penalty}`, false);
+                messageEl.textContent = '✗ 点错了! -200分 连击中断!';
+            }
+        }
+        
+        function showFloatingScore(x, y, text, isPositive) {
+            const floating = document.createElement('div');
+            floating.className = `floating-score ${isPositive ? 'positive' : 'negative'}`;
+            floating.textContent = text;
+            floating.style.left = x + 'px';
+            floating.style.top = y + 'px';
+            floating.style.position = 'fixed';
+            document.body.appendChild(floating);
+            
+            setTimeout(() => floating.remove(), 1000);
+        }
+        
+        function endGame() {
+            isPlaying = false;
+            startBtn.style.display = 'block';
+            gameArea.innerHTML = '';
+            
+            generateReport();
+        }
+        
+        function generateReport() {
+            const avgTime = reactionTimes.length > 0 
+                ? Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length)
+                : 0;
+            
+            const accuracy = Math.round((reactionTimes.length / (reactionTimes.length + wrongClicks)) * 100);
+            
+            // 计算等级
+            let grade, gradeClass, comment;
+            if (avgTime < 250 && accuracy >= 90) {
+                grade = 'S 级 - 闪电反应!';
+                gradeClass = 'grade-s';
+                comment = '🏆 你的反应速度超乎常人！平均反应时间低于250ms，这是职业电竞选手的水平！你的神经传导速度和手眼协调能力都处于顶尖水平。';
+            } else if (avgTime < 350 && accuracy >= 80) {
+                grade = 'A 级 - 优秀';
+                gradeClass = 'grade-a';
+                comment = '⭐ 出色的反应能力！你的反应速度明显高于普通人，适合需要快速反应的游戏和运动。继续保持，你有潜力达到更高水平！';
+            } else if (avgTime < 500 && accuracy >= 60) {
+                grade = 'B 级 - 良好';
+                gradeClass = 'grade-b';
+                comment = '👍 你的反应速度处于正常偏上水平。通过持续练习，你可以进一步提升反应能力。建议多玩一些需要快速反应的游戏来锻炼。';
+            } else {
+                grade = 'C 级 - 需加强';
+                gradeClass = 'grade-c';
+                comment = '💪 你的反应速度还有提升空间。别灰心，反应能力是可以通过训练提高的！建议保持充足睡眠，多进行反应力训练游戏。';
+            }
+            
+            // 填充报告数据
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('reportGrade').textContent = grade;
+            document.getElementById('reportGrade').className = `report-grade ${gradeClass}`;
+            document.getElementById('avgTime').textContent = avgTime + 'ms';
+            document.getElementById('bestTime').textContent = bestTime === Infinity ? '--ms' : bestTime + 'ms';
+            document.getElementById('worstTime').textContent = worstTime === 0 ? '--ms' : worstTime + 'ms';
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('reportComment').textContent = comment;
+            
+            // 生成柱状图
+            const chartContainer = document.getElementById('reportChart');
+            chartContainer.innerHTML = '';
+            
+            const maxTime = Math.max(...reactionTimes, 500);
+            reactionTimes.forEach((time, index) => {
+                const bar = document.createElement('div');
+                bar.className = 'chart-bar';
+                bar.style.height = '0px';
+                bar.setAttribute('data-time', `${time}ms`);
+                chartContainer.appendChild(bar);
+                
+                // 动画显示柱状图
+                setTimeout(() => {
+                    bar.style.height = (time / maxTime * 120) + 'px';
+                }, 100 + index * 100);
+            });
+            
+            // 显示报告
+            reportPopup.style.display = 'flex';
+            messageEl.textContent = '查看你的反应力报告!';
+        }
+        
+        function closeReport() {
+            reportPopup.style.display = 'none';
+            messageEl.textContent = '准备好测试你的反应力了吗？';
+        }
+    </script>
+</body>
+</html>
